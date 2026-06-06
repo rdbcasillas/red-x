@@ -216,6 +216,9 @@ defineExpose({
             :partial="true"
             :size="44"
           />
+          <div v-if="getEntry(day)?.comment" class="reflection-tooltip">
+            {{ getEntry(day)!.comment }}
+          </div>
         </template>
       </div>
     </div>
@@ -364,6 +367,39 @@ defineExpose({
 @keyframes pulse-border {
   0%, 100% { box-shadow: 0 0 8px rgba(204, 17, 17, 0.3); }
   50% { box-shadow: 0 0 18px rgba(204, 17, 17, 0.5); }
+}
+
+.reflection-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2c2416;
+  color: #fdf6e3;
+  font-family: 'Patrick Hand', 'Caveat', cursive;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  padding: 8px 12px;
+  border-radius: 8px;
+  white-space: normal;
+  width: max-content;
+  max-width: 220px;
+  z-index: 10;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+.reflection-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #2c2416;
+}
+.day-cell:hover .reflection-tooltip {
+  display: block;
 }
 
 .day-number {

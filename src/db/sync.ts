@@ -16,6 +16,7 @@ export async function pushHabitsToRemote() {
       colour: habit.colour,
       created_at: habit.createdAt.toISOString(),
       archived: habit.archived,
+      archived_at: habit.archivedAt?.toISOString() ?? null,
       updated_at: new Date().toISOString(),
     }
 
@@ -93,6 +94,7 @@ export async function pullFromRemote() {
       colour: rh.colour,
       createdAt: new Date(rh.created_at),
       archived: rh.archived,
+      archivedAt: rh.archived_at ? new Date(rh.archived_at) : null,
       remoteId: rh.id,
     }
 

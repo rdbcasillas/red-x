@@ -35,7 +35,7 @@ export function useHabits() {
   }
 
   async function archiveHabit(id: number) {
-    await db.habits.update(id, { archived: true })
+    await db.habits.update(id, { archived: true, archivedAt: new Date() })
     await loadHabits()
     if (activeHabitId.value === id) {
       activeHabitId.value = activeHabits.value[0]?.id ?? null

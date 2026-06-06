@@ -8,6 +8,7 @@ export interface Habit {
   colour: string
   createdAt: Date
   archived: boolean
+  archivedAt?: Date | null
   updatedAt?: Date
 }
 
