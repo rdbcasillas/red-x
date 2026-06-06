@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import HabitTabs from './components/HabitTabs.vue'
 import CalendarGrid from './components/CalendarGrid.vue'
 import LogDialog from './components/LogDialog.vue'
 import HabitForm from './components/HabitForm.vue'
+import LoginScreen from './components/LoginScreen.vue'
 import { useHabits } from './composables/useHabits'
 import { useEntries } from './composables/useEntries'
+import { useAuth } from './composables/useAuth'
 import { syncAll } from './db/sync'
 import type { Habit } from './types'
+
+const { user, loading: authLoading, init: initAuth, signOut } = useAuth()
 
 const {
   activeHabits,
@@ -17,6 +21,7 @@ const {
   addHabit,
   updateHabit,
   archiveHabit,
+  deleteHabit,
   setActiveHabit,
 } = useHabits()
 
@@ -38,9 +43,15 @@ async function doSync() {
   setTimeout(() => { syncStatus.value = 'idle' }, 2000)
 }
 
-onMounted(async () => {
-  await loadHabits()
-  doSync()
+onMounted(() => {
+  initAuth()
+})
+
+watch(user, async (newUser) => {
+  if (newUser) {
+    await loadHabits()
+    doSync()
+  }
 })
 
 function openLog(date: string) {
@@ -79,14 +90,28 @@ async function onHabitSave(data: { name: string; ruleText: string; thresholdValu
   }
   doSync()
 }
+
+async function onHabitDelete(id: number) {
+  await deleteHabit(id)
+  doSync()
+}
 </script>
 
 <template>
-  <div class="app">
+  <div v-if="authLoading" class="app loading-screen">
+    <p class="loading-text">Loading...</p>
+  </div>
+
+  <LoginScreen v-else-if="!user" />
+
+  <div v-else class="app">
     <header class="app-header">
       <h1 class="app-title">Red X</h1>
-      <span v-if="syncStatus === 'syncing'" class="sync-indicator">syncing...</span>
-      <span v-else-if="syncStatus === 'offline'" class="sync-indicator offline">offline</span>
+      <div class="header-meta">
+        <span v-if="syncStatus === 'syncing'" class="sync-indicator">syncing...</span>
+        <span v-else-if="syncStatus === 'offline'" class="sync-indicator offline">offline</span>
+        <button class="sign-out-btn" @click="signOut">sign out</button>
+      </div>
     </header>
 
     <HabitTabs
@@ -132,6 +157,7 @@ async function onHabitSave(data: { name: string; ruleText: string; thresholdValu
       :habit="editingHabit"
       @close="showHabitForm = false"
       @save="onHabitSave"
+      @delete="onHabitDelete"
     />
 
     <footer v-if="activeHabits.length > 0 && activeHabit" class="app-footer">
@@ -141,6 +167,7 @@ async function onHabitSave(data: { name: string; ruleText: string; thresholdValu
     </footer>
   </div>
 </template>
+
 
 <style scoped>
 .app {
@@ -222,15 +249,44 @@ async function onHabitSave(data: { name: string; ruleText: string; thresholdValu
   color: #cc1111;
 }
 
+.header-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: -4px;
+}
+
 .sync-indicator {
   font-family: 'Patrick Hand', 'Caveat', cursive;
   font-size: 0.75rem;
   color: #8a7a5a;
-  display: block;
-  text-align: center;
-  margin-top: -4px;
 }
 .sync-indicator.offline {
   color: #cc8811;
+}
+
+.sign-out-btn {
+  background: none;
+  border: none;
+  font-family: 'Patrick Hand', 'Caveat', cursive;
+  font-size: 0.75rem;
+  color: #9a8a6a;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.sign-out-btn:hover {
+  color: #cc1111;
+}
+
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.loading-text {
+  font-family: 'Patrick Hand', 'Caveat', cursive;
+  font-size: 1.2rem;
+  color: #8a7a5a;
 }
 </style>

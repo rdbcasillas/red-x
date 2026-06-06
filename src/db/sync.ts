@@ -1,14 +1,20 @@
 import { db } from './index'
-import { supabase, getDeviceId } from './supabase'
+import { supabase } from './supabase'
 import type { Habit, Entry } from '../types'
 
+async function getUserId(): Promise<string> {
+  const { data } = await supabase.auth.getUser()
+  if (!data.user) throw new Error('Not authenticated')
+  return data.user.id
+}
+
 export async function pushHabitsToRemote() {
-  const deviceId = getDeviceId()
+  const userId = await getUserId()
   const habits = await db.habits.toArray()
 
   for (const habit of habits) {
     const remoteData = {
-      device_id: deviceId,
+      user_id: userId,
       name: habit.name,
       rule_text: habit.ruleText,
       threshold_value: habit.thresholdValue,
@@ -36,7 +42,7 @@ export async function pushHabitsToRemote() {
 }
 
 export async function pushEntriesToRemote() {
-  const deviceId = getDeviceId()
+  const userId = await getUserId()
   const habits = await db.habits.toArray()
   const entries = await db.entries.toArray()
 
@@ -45,7 +51,7 @@ export async function pushEntriesToRemote() {
     if (!habit?.remoteId) continue
 
     const remoteData = {
-      device_id: deviceId,
+      user_id: userId,
       habit_id: habit.remoteId,
       date: entry.date,
       value: entry.value,
@@ -70,12 +76,12 @@ export async function pushEntriesToRemote() {
 }
 
 export async function pullFromRemote() {
-  const deviceId = getDeviceId()
+  const userId = await getUserId()
 
   const { data: remoteHabits } = await supabase
     .from('habits')
     .select('*')
-    .eq('device_id', deviceId)
+    .eq('user_id', userId)
 
   if (!remoteHabits) return
 

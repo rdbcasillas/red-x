@@ -10,7 +10,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'save', data: { name: string; ruleText: string; thresholdValue: number | null; thresholdUnit: string | null; colour: string }): void
+  (e: 'delete', id: number): void
 }>()
+
+const confirmingDelete = ref(false)
 
 const name = ref('')
 const ruleText = ref('')
@@ -39,6 +42,7 @@ watch(
       thresholdUnit.value = ''
       colour.value = '#e74c3c'
     }
+    confirmingDelete.value = false
   }
 )
 
@@ -104,10 +108,28 @@ function save() {
         </div>
 
         <div class="dialog-actions">
-          <button class="btn btn-secondary" @click="$emit('close')">Cancel</button>
-          <button class="btn btn-primary" @click="save" :disabled="!name.trim()">
-            {{ habit ? 'Save' : 'Create' }}
-          </button>
+          <div v-if="habit" class="delete-area">
+            <button
+              v-if="!confirmingDelete"
+              class="btn btn-delete"
+              @click="confirmingDelete = true"
+            >
+              Delete
+            </button>
+            <template v-else>
+              <span class="delete-confirm-text">Delete this habit and all its entries?</span>
+              <button class="btn btn-delete" @click="emit('delete', habit!.id!); emit('close')">
+                Yes, delete
+              </button>
+              <button class="btn btn-secondary" @click="confirmingDelete = false">No</button>
+            </template>
+          </div>
+          <div class="action-buttons">
+            <button class="btn btn-secondary" @click="$emit('close')">Cancel</button>
+            <button class="btn btn-primary" @click="save" :disabled="!name.trim()">
+              {{ habit ? 'Save' : 'Create' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -207,9 +229,40 @@ function save() {
 }
 
 .dialog-actions {
+  margin-top: 24px;
+}
+
+.delete-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.delete-confirm-text {
+  font-size: 0.85rem;
+  color: #cc1111;
+  font-weight: 600;
+}
+
+.btn-delete {
+  background: none;
+  border: 1px solid #cc1111;
+  color: #cc1111;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.btn-delete:hover {
+  background: rgba(204, 17, 17, 0.08);
+}
+
+.action-buttons {
   display: flex;
   gap: 8px;
-  margin-top: 24px;
   justify-content: flex-end;
 }
 

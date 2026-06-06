@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { db } from '../db'
+import { supabase } from '../db/supabase'
 import type { Habit } from '../types'
 
 const habits = ref<Habit[]>([])
@@ -42,6 +43,20 @@ export function useHabits() {
     }
   }
 
+  async function deleteHabit(id: number) {
+    const habit = await db.habits.get(id)
+    if (habit?.remoteId) {
+      await supabase.from('entries').delete().eq('habit_id', habit.remoteId)
+      await supabase.from('habits').delete().eq('id', habit.remoteId)
+    }
+    await db.entries.where('habitId').equals(id).delete()
+    await db.habits.delete(id)
+    await loadHabits()
+    if (activeHabitId.value === id) {
+      activeHabitId.value = activeHabits.value[0]?.id ?? null
+    }
+  }
+
   function setActiveHabit(id: number) {
     activeHabitId.value = id
   }
@@ -55,6 +70,7 @@ export function useHabits() {
     addHabit,
     updateHabit,
     archiveHabit,
+    deleteHabit,
     setActiveHabit,
   }
 }

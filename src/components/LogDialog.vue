@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import type { Habit, Entry } from '../types'
 import { useEntries } from '../composables/useEntries'
+import { db } from '../db'
 
 const props = defineProps<{
   habit: Habit
@@ -18,8 +19,9 @@ const { getEntry, logEntry, deleteEntry } = useEntries()
 
 const value = ref<string>('')
 const comment = ref<string>('')
+const loadedEntry = ref<Entry | null>(null)
 
-const existing = computed(() => getEntry(props.habit.id!, props.date))
+const existing = computed(() => loadedEntry.value ?? getEntry(props.habit.id!, props.date))
 
 const formattedDate = computed(() => {
   const [y, m, d] = props.date.split('-').map(Number)
@@ -39,20 +41,33 @@ const wouldQualify = computed(() => {
   return !isNaN(v) && v >= props.habit.thresholdValue!
 })
 
-watch(
-  () => props.visible,
-  (vis) => {
-    if (vis) {
-      const e = existing.value
-      if (e) {
-        value.value = e.value !== null ? String(e.value) : ''
-        comment.value = e.comment ?? ''
-      } else {
-        value.value = ''
-        comment.value = ''
-      }
-    }
+async function loadExisting() {
+  const fromMemory = getEntry(props.habit.id!, props.date)
+  if (fromMemory) {
+    loadedEntry.value = fromMemory
+  } else {
+    const fromDb = await db.entries
+      .where('[habitId+date]')
+      .equals([props.habit.id!, props.date])
+      .first()
+    loadedEntry.value = fromDb ?? null
   }
+  const e = loadedEntry.value
+  if (e) {
+    value.value = e.value !== null ? String(e.value) : ''
+    comment.value = e.comment ?? ''
+  } else {
+    value.value = ''
+    comment.value = ''
+  }
+}
+
+watch(
+  [() => props.visible, () => props.date],
+  ([vis]) => {
+    if (vis) loadExisting()
+  },
+  { immediate: true }
 )
 
 async function save() {
